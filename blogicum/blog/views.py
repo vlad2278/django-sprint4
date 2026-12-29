@@ -22,7 +22,7 @@ def filter_published_posts(
     posts = posts.select_related('author', 'category', 'location')
     if only_published:
         posts = posts.filter(
-            published_date__lte=timezone.now(),
+            pub_date__lte=timezone.now(),
             is_published=True,
             category__is_published=True,
         )
@@ -121,8 +121,7 @@ def edit_post(request, post_id):
     form = PostForm(request.POST or None, request.FILES or None, instance=post)
     if not form.is_valid():
         return render(request, 'blog/create.html', {'form': form})
-    post = form.save(commit=False)
-    post.author = request.user
+    form.save()
     post.save()
     return redirect('blog:post_detail', post_id)
 
@@ -155,7 +154,7 @@ def edit_comment(request, post_id, comment_id):
     return redirect('blog:post_detail', post_id)
 
 
-@login_required()
+@login_required
 def delete_post(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     if post.author != request.user:
@@ -170,13 +169,10 @@ def delete_post(request, post_id):
 
 @login_required
 def delete_comment(request, post_id, comment_id):
-    post = get_object_or_404(Post, id=post_id)
-    comment = get_object_or_404(Comment, id=comment_id, post=post)
+    comment = get_object_or_404(Comment, id=comment_id)
     if comment.author != request.user:
         return redirect('blog:post_detail', post_id)
-    if request.method == 'POST':
-        comment.delete()
-        return redirect('blog:post_detail', post_id)
-    return render(
-        request, 'blog/comment.html', {'post': post, 'comment': comment}
-    )
+    if request.method != 'POST':
+        return render(request, 'blog/comment.html', {'comment': comment})
+    comment.delete()
+    return redirect('blog:post_detail', post_id)
