@@ -18,8 +18,10 @@ def filter_published_posts(
     posts=Post.objects.all(),
     only_published=True,
     with_comments=True,
+    with_related=True,
 ):
-    posts = posts.select_related('author', 'category', 'location')
+    if with_related:
+        posts = posts.select_related('author', 'category', 'location')
     if only_published:
         posts = posts.filter(
             pub_date__lte=timezone.now(),
@@ -34,12 +36,10 @@ def filter_published_posts(
 
 
 def index(request):
-    posts = filter_published_posts()
-    page_obj = get_page_obj(request, posts)
     return render(
         request,
         'blog/index.html',
-        {'page_obj': page_obj},
+        {'page_obj': get_page_obj(request, filter_published_posts())},
     )
 
 
@@ -65,30 +65,32 @@ def category_posts(request, category_slug):
     category = get_object_or_404(
         Category, slug=category_slug, is_published=True
     )
-    posts = filter_published_posts(category.posts)
-    page_obj = get_page_obj(request, posts)
     return render(
         request,
         'blog/category.html',
         {
             'category': category,
-            'page_obj': page_obj,
+            'page_obj': get_page_obj(
+                request, filter_published_posts(category.posts)
+            ),
         },
     )
 
 
 def profile(request, username):
     author = get_object_or_404(User, username=username)
-    posts = filter_published_posts(
-        author.posts, only_published=(request.user != author)
-    )
-    page_obj = get_page_obj(request, posts)
     return render(
         request,
         'blog/profile.html',
         {
             'profile': author,
-            'page_obj': page_obj,
+            'page_obj': get_page_obj(
+                request,
+                filter_published_posts(
+                    author.posts,
+                    only_published=(request.user != author),
+                ),
+            ),
         },
     )
 
@@ -122,7 +124,6 @@ def edit_post(request, post_id):
     if not form.is_valid():
         return render(request, 'blog/create.html', {'form': form})
     form.save()
-    post.save()
     return redirect('blog:post_detail', post_id)
 
 

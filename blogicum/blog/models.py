@@ -24,11 +24,11 @@ class Category(PublishedModel):
     slug = models.SlugField(
         unique=True,
         verbose_name='Идентификатор',
-        help_text=(
+        help_text=
             'Идентификатор страницы для URL; '
             'разрешены символы латиницы, цифры, '
             'дефис и подчёркивание.'
-        ),
+        ,
     )
 
     class Meta:
@@ -57,10 +57,10 @@ class Post(PublishedModel):
     text = models.TextField(verbose_name='Текст')
     pub_date = models.DateTimeField(
         verbose_name='Дата и время публикации',
-        help_text=(
+        help_text=
             'Если установить дату и время '
             'в будущем — можно делать отложенные публикации.'
-        ),
+        ,
     )
     author = models.ForeignKey(
         User,
@@ -101,13 +101,11 @@ class Comment(models.Model):
         Post,
         on_delete=models.CASCADE,
         verbose_name='Публикация',
-        related_name='comments',
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
         verbose_name='Автор комментария',
-        related_name='comments',
     )
     text = models.TextField(verbose_name='Текст комментария')
     created_at = models.DateTimeField(
@@ -118,6 +116,7 @@ class Comment(models.Model):
         verbose_name = 'комментарий'
         verbose_name_plural = 'Комментарии'
         ordering = ('created_at',)
+        default_related_name = 'comments'
 
     def __str__(self):
-        return f'{self.text[:20]}'
+        return self.text[:20]
